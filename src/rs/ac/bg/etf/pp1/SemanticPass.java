@@ -41,6 +41,7 @@ public class SemanticPass extends VisitorAdaptor {
 	
 	boolean errorDetected = false;
 	boolean returnFound = false;
+	boolean newDetected = false;
 	
 	//saves last processed type, for easier fetching
 	Struct lastType;
@@ -383,6 +384,31 @@ public class SemanticPass extends VisitorAdaptor {
 		
 	}
 	
+	public void visit(FactorExpr factor) {
+		
+		factor.struct = factor.getExpr().struct;
+		
+		
+	}
+	
+	public void visit(FactorNew factor) {
+		
+		factor.struct = factor.getType().struct;
+		
+		newDetected = true;
+		
+	}
+	
+	public void visit(FactorNewExpr factor) {
+		
+		if(factor.getExpr().struct != Tab.intType) {
+			
+			report_error("Size must be int type!",factor);
+			
+		}
+		
+	}
+	
 	//TERM
 	
 	public void visit(TermFactor term) {
@@ -405,6 +431,42 @@ public class SemanticPass extends VisitorAdaptor {
 			
 		}
 		
+	}
+	
+	
+	//EXPRESS
+	
+	public void visit(TermExpr expr) {
+		
+		expr.struct = expr.getTerm().struct;
+		
+	}
+	
+	
+	public void visit(AddExpr expr) {
+		
+		expr.struct = Tab.intType;
+		
+		if(expr.getExpress().struct.getKind() == Struct.Array || expr.getTerm().struct.getKind() == Struct.Array) {
+			report_error("Cannot perform addition on an array.",expr);
+			expr.struct = Tab.noType;
+		}else {
+			
+			if(expr.getExpress().struct != Tab.intType || expr.getTerm().struct != Tab.intType ) {
+				report_error("Only integers are allowed as addends",expr);
+				expr.struct = Tab.noType;
+			}
+			
+		}
+		
+	}
+	
+	public void visit(ExprWithDash expr) {
+		expr.struct = expr.getExpress().struct;
+	}
+	
+	public void visit(ExprWithoutDash expr) {
+		expr.struct = expr.getExpress().struct;
 	}
 	
 	
