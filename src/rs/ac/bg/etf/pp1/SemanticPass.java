@@ -624,6 +624,17 @@ public class SemanticPass extends VisitorAdaptor {
 		
 	}
 	
+	public void visit(StatementPrint stat) {
+		
+		if(stat.getExpr().struct != Tab.intType && stat.getExpr().struct != Tab.charType && stat.getExpr().struct != boolType && stat.getExpr().struct != setType ) {
+			
+			
+			report_error("Invalid argument for the print function! The type must be int, char, bool, or set! ", stat);
+			
+		}
+		
+	}
+	
 	
 	//FACTOR
 	
