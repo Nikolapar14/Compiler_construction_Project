@@ -1,5 +1,6 @@
 package rs.ac.bg.etf.pp1;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 
 import org.apache.log4j.Logger;
@@ -37,6 +38,7 @@ public class SemanticPass extends VisitorAdaptor {
 	public static final Struct boolType = new Struct(Struct.Bool);
 	
 	HashMap<Integer, String> typeMap = new HashMap<>();
+	ArrayList<Struct> actualPars = new ArrayList<Struct>();
 	
 	
 	boolean errorDetected = false;
@@ -506,6 +508,79 @@ public class SemanticPass extends VisitorAdaptor {
 				
 			}
 			
+			else if (designator.getDesignatorStatementList() instanceof DesignatorStatementActPars) {
+				
+				//function call
+				
+				if(des.getKind() != Obj.Meth) {
+					report_error("Designator: " + des.getName() + " doesn't represent a method", designator);
+				}else {
+					
+					//predeclared methods
+					if(des.getName().equals("chr")) {
+						if(actualPars.size() != 1) {
+							report_error("The number of actual arguments of the method " + des.getName() + " must be 1!", designator );
+						}else {
+							if(actualPars.get(0) != Tab.intType) {
+								report_error("The type of the argument at position 0 of the method " + des.getName() + " must be int!", designator );
+							}
+						}
+					}
+					else if(des.getName().equals("ord")) {
+						if(actualPars.size() != 1) {
+							report_error("The number of actual arguments of the method " + des.getName() + " must be 1!", designator );
+						}else {
+							if(actualPars.get(0) != Tab.charType) {
+								report_error("The type of the argument at position 0 of the method " + des.getName() + "must be char!", designator );
+							}
+						}
+					}
+					else if(des.getName().equals("len")) {
+						if(actualPars.size() != 1) {
+							report_error("The number of actual arguments of the method " + des.getName() + " must be 1!", designator );
+						}else {
+							if(actualPars.get(0).getKind() != Struct.Array) {
+								report_error("The argument of method " + des.getName() + " must be an array of any type!", designator );
+							}
+						}
+					}
+					else if(des.getName().equals("add")) {
+						if(actualPars.size() != 2) {
+							report_error("The number of actual arguments of the method " + des.getName() + " must be 2!",designator );
+						}else {
+							if(actualPars.get(1) != setType) {
+								report_error("First argument of the method " + des.getName() + " must be a set!",designator );
+							}
+							else if(actualPars.get(0) != Tab.intType) {
+								report_error("Second argument of the method " + des.getName() + " must be an int", designator );
+								//report_error(actualPars.get(1).getKind() + " " + actualPars.get(0).getKind() + " " + actualPars.get(0).getElemType(),null);
+							}else {
+								
+								
+								
+							}
+						}
+					}
+					else if(des.getName().equals("addAll")) {
+						if(actualPars.size() != 2) {
+							report_error("The number of actual arguments of the method " + des.getName() + " must be 2!",designator );
+						}else {
+							if(actualPars.get(1) != setType) {
+								report_error("First argument of the method " + des.getName() + " must be a set!",designator );
+							}
+							else if(actualPars.get(0).getKind() != Struct.Array || actualPars.get(0).getElemType() != Tab.intType ) {
+								report_error("Second argument of the method " + des.getName() + " must be an array of integers!", designator );
+								//report_error(actualPars.get(1).getKind() + " " + actualPars.get(0).getKind() + " " + actualPars.get(0).getElemType(),null);
+							}
+						}
+					}
+					
+					
+				}
+				
+				
+			}
+			
 			
 			
 		}
@@ -644,6 +719,25 @@ public class SemanticPass extends VisitorAdaptor {
 	
 	public void visit(ExprWithoutDash expr) {
 		expr.struct = expr.getExpress().struct;
+	}
+	
+	
+	//FUNCTION PARAMS
+	
+	
+	public void visit(ActPars actPars) {
+		
+		actualPars.add(actPars.getExpr().struct);
+		
+	}
+	
+	public void visit(AnotherExpr actPars) {
+		actualPars.add(actPars.getExpr().struct);
+	}
+	
+	public void visit(AnotherNumConst another) {
+		another.obj = new Obj(Obj.Con,"$",Tab.intType);
+		another.obj.setAdr(another.getNum());
 	}
 	
 	
