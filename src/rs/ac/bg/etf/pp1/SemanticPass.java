@@ -338,6 +338,181 @@ public class SemanticPass extends VisitorAdaptor {
 		
 	}
 	
+	public void visit(ExprDesignator designator) {
+		
+		Obj des = designator.getDesignatorArray().obj;
+		
+		if (des == Tab.noObj) {
+			report_error("Array: " + des.getName() + " is not declared!", designator);
+			designator.obj = Tab.noObj;
+		}else {
+			
+			if( designator.getExpr().struct != Tab.intType) {
+				report_error("Array: " + des.getName() + " must have int value as index!", designator);
+				designator.obj = Tab.noObj;
+			}else {
+				designator.obj = new Obj(Obj.Elem,des.getName(),des.getType().getElemType());
+			}
+			
+		}
+		
+	}
+	
+	public void visit(DesignatorStatementAssignop des) {
+		
+		des.struct = des.getExpr().struct;
+		
+	}
+	
+	//STATEMENTS
+	
+	public void visit(DesignatorStat designator) {
+		
+		Obj des = designator.getDesignator().obj;
+		
+		if(des == Tab.noObj) {
+			report_error("Designator: " + des.getName() + " isn't declared!", designator);
+			//designator.obj = Tab.noObj;
+		}else {
+			
+			if(designator.getDesignatorStatementList() instanceof DesignatorStatementPlusPlus || designator.getDesignatorStatementList() instanceof DesignatorStatementMinusMinus ) {
+				
+				String trim;
+				
+				if (designator.getDesignatorStatementList() instanceof DesignatorStatementPlusPlus) {
+					trim = "increment";
+				}else {
+					trim = "decrement";
+				}
+				
+				switch(des.getKind()) {
+				
+					case Obj.Var:
+						
+						if( des.getType() != Tab.intType) {
+							report_error("Variable: " + des.getName() + " must be type of an int!", designator);
+						}
+						
+						report_info("Success", designator);
+						
+						return;
+						
+					case Obj.Elem:
+						
+						if( des.getType() != Tab.intType) {
+							report_error("Array: " + des.getName() + " must be an array of integers!", designator);
+						}
+						
+						report_info("Success", designator);
+						
+						return;
+						
+					default:
+						report_error("Only variables and array elements are valid for " + trim + "!", designator);
+						return;
+					
+			
+				}
+				
+			}
+			
+			else if( designator.getDesignatorStatementList() instanceof DesignatorStatementAssignop ) {
+				
+				
+				
+				switch(des.getKind()) {
+				
+					case Obj.Var:
+						
+						//check if variable is an array, because an array can only be initialized dynamically with new
+						if( des.getType().getKind() == Struct.Array ) {
+							
+							//array
+							
+							if(designator.getDesignatorStatementList().struct == Tab.noType) {
+								report_error("Value which is assigned to an array " + des.getName() +  " is not valid!",designator);
+							}else {
+								 if (!newDetected) {
+							            report_error("Array initialization is possible only using operatior new!", designator);
+							        }else {
+							        	
+							        	if(!des.getType().getElemType().compatibleWith(designator.getDesignatorStatementList().struct)) {
+							        		
+							        		report_error("Error initializing array! Types " + getFullTypeName(des.getType().getElemType().getKind()) + 
+							        				" and " + getFullTypeName(designator.getDesignatorStatementList().struct.getKind()) + " aren't compatibile", designator);
+							        		
+							        	}
+							        	
+							        }
+							}
+							
+							newDetected = false;
+							
+						}else {
+							//not an array
+							
+							if(designator.getDesignatorStatementList().struct == Tab.noType) {
+								report_error("Value which is assigned to an variable " + des.getName() +  " is not valid!",designator);
+							}else {
+								
+								if (newDetected && des.getType() != setType) {
+							        report_error("Variable doesn't represent an array!", designator);
+							     }
+							    
+							    else if (!des.getType().compatibleWith(designator.getDesignatorStatementList().struct)) {
+									report_error("Types " + getFullTypeName(des.getType().getKind()) + " and " + getFullTypeName(designator.getDesignatorStatementList().struct.getKind()) + " are"
+											+ " not compatibile for value assignment!",designator);
+								}
+								
+							}
+							
+							newDetected = false;
+							
+						}
+						
+						return;
+					
+					
+					case Obj.Elem:
+						
+						if(designator.getDesignatorStatementList().struct == Tab.noType) {
+							report_error("Value which is assigned to an array element " + des.getName() +  " is not valid!",designator);
+						}else {
+							
+							if(newDetected) {
+								report_error("Array element can't be dynamically initialized",designator);
+								
+							}
+							
+							else if(!des.getType().compatibleWith(designator.getDesignatorStatementList().struct)) {
+								report_error("Types " + getFullTypeName(des.getType().getKind()) + " and " + getFullTypeName(designator.getDesignatorStatementList().struct.getKind()) + " are"
+										+ " not compatibile for value assignment!",designator);
+							}
+							
+						}
+						
+						newDetected = false;
+						
+						return;
+					
+					
+					default:
+						report_error("Designator: " + des.getName()
+						+ " doesn't represent an array, array element or a variable!", designator);
+						newDetected = false;
+						return;	
+				
+				}	
+				
+			}
+			
+			
+			
+		}
+		
+	}
+	
+	
 	//FACTOR
 	
 	public void visit(FactorNumber factor) {
@@ -460,6 +635,8 @@ public class SemanticPass extends VisitorAdaptor {
 		}
 		
 	}
+	
+	
 	
 	public void visit(ExprWithDash expr) {
 		expr.struct = expr.getExpress().struct;
