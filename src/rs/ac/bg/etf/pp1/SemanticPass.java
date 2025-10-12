@@ -576,12 +576,49 @@ public class SemanticPass extends VisitorAdaptor {
 					}
 					
 					
+					
 				}
 				
-				
+				actualPars.clear();
 			}
 			
 			
+			
+		}
+		
+	}
+	
+	public void visit(DesignatorStatementUnion designator) {
+		
+		Obj des1 = designator.getDesignator().obj;
+		Obj des2 = designator.getDesignator1().obj;
+		Obj des3 = designator.getDesignator2().obj;
+		
+		if(des1.getType() != setType || des2.getType() != setType || des3.getType() != setType) {
+			report_error("All operands must be of set type", designator);
+		}
+	}
+	
+	public void visit(StatementRead statement) {
+		
+		Obj des = statement.getDesignator().obj;
+		
+		if(des.getKind() != Obj.Var && des.getKind() != Obj.Elem) {
+			report_error("Read is only executable on variables and array elements!",statement);
+		}else {
+			
+			//check if read parameter is type of int, char or bool
+			if(des.getKind() == Obj.Var) {
+				//variable
+				if(des.getType() != Tab.intType && des.getType() != boolType && des.getType() != Tab.charType) {
+					report_error("Parameter of the read func must be type of int, char or bool!!",statement);
+				}
+			}else {
+				//array element
+				if(des.getType().getElemType() != Tab.intType && des.getType().getElemType() != boolType && des.getType().getElemType() != Tab.charType) {
+					report_error("Parameter of the read func must be type of int, char or bool!!",statement);
+				}
+			}
 			
 		}
 		
