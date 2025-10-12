@@ -88,13 +88,13 @@ public class SemanticPass extends VisitorAdaptor {
 	public void visit(Program program) {
 		
 		nVars = Tab.currentScope.getnVars();
-		Tab.chainLocalSymbols(program.getProgName().obj); //na spoljasnji score uvezuje sve globalne promenljive
+		Tab.chainLocalSymbols(program.getProgName().obj); 
 		
 		Obj main = Tab.find("main");
 		if(main == Tab.noObj) {
-			report_error("Metoda main nije deklarisana!", null);
+			report_error("Main method is not declared!", program);
 		}else {
-			report_info("Metoda main je deklarisana",null);
+			report_info("Main method is declared",program);
 		}
 		
 		Tab.closeScope();
@@ -554,10 +554,6 @@ public class SemanticPass extends VisitorAdaptor {
 							else if(actualPars.get(0) != Tab.intType) {
 								report_error("Second argument of the method " + des.getName() + " must be an int", designator );
 								//report_error(actualPars.get(1).getKind() + " " + actualPars.get(0).getKind() + " " + actualPars.get(0).getElemType(),null);
-							}else {
-								
-								
-								
 							}
 						}
 					}
@@ -615,7 +611,7 @@ public class SemanticPass extends VisitorAdaptor {
 				}
 			}else {
 				//array element
-				if(des.getType().getElemType() != Tab.intType && des.getType().getElemType() != boolType && des.getType().getElemType() != Tab.charType) {
+				if(des.getType() != Tab.intType && des.getType() != boolType && des.getType() != Tab.charType) {
 					report_error("Parameter of the read func must be type of int, char or bool!!",statement);
 				}
 			}
@@ -627,7 +623,6 @@ public class SemanticPass extends VisitorAdaptor {
 	public void visit(StatementPrint stat) {
 		
 		if(stat.getExpr().struct != Tab.intType && stat.getExpr().struct != Tab.charType && stat.getExpr().struct != boolType && stat.getExpr().struct != setType ) {
-			
 			
 			report_error("Invalid argument for the print function! The type must be int, char, bool, or set! ", stat);
 			
@@ -678,7 +673,67 @@ public class SemanticPass extends VisitorAdaptor {
 		
 		if(des == Tab.noObj) {
 			report_error("Error! Method " + des.getName() + " isn't declared!",factor);
+		}else {
+			
+			//predeclared methods
+			if(des.getName().equals("chr")) {
+				if(actualPars.size() != 1) {
+					report_error("The number of actual arguments of the method " + des.getName() + " must be 1!", factor );
+				}else {
+					if(actualPars.get(0) != Tab.intType) {
+						report_error("The type of the argument at position 0 of the method " + des.getName() + " must be int!", factor );
+					}
+				}
+			}
+			else if(des.getName().equals("ord")) {
+				if(actualPars.size() != 1) {
+					report_error("The number of actual arguments of the method " + des.getName() + " must be 1!", factor );
+				}else {
+					if(actualPars.get(0) != Tab.charType) {
+						report_error("The type of the argument at position 0 of the method " + des.getName() + "must be char!", factor );
+					}
+				}
+			}
+			else if(des.getName().equals("len")) {
+				if(actualPars.size() != 1) {
+					report_error("The number of actual arguments of the method " + des.getName() + " must be 1!", factor );
+				}else {
+					if(actualPars.get(0).getKind() != Struct.Array) {
+						report_error("The argument of method " + des.getName() + " must be an array of any type!", factor );
+					}
+				}
+			}
+			else if(des.getName().equals("add")) {
+				if(actualPars.size() != 2) {
+					report_error("The number of actual arguments of the method " + des.getName() + " must be 2!",factor );
+				}else {
+					if(actualPars.get(1) != setType) {
+						report_error("First argument of the method " + des.getName() + " must be a set!",factor );
+					}
+					else if(actualPars.get(0) != Tab.intType) {
+						report_error("Second argument of the method " + des.getName() + " must be an int", factor );
+						//report_error(actualPars.get(1).getKind() + " " + actualPars.get(0).getKind() + " " + actualPars.get(0).getElemType(),null);
+					}
+				}
+			}
+			else if(des.getName().equals("addAll")) {
+				if(actualPars.size() != 2) {
+					report_error("The number of actual arguments of the method " + des.getName() + " must be 2!",factor );
+				}else {
+					if(actualPars.get(1) != setType) {
+						report_error("First argument of the method " + des.getName() + " must be a set!",factor );
+					}
+					else if(actualPars.get(0).getKind() != Struct.Array || actualPars.get(0).getElemType() != Tab.intType ) {
+						report_error("Second argument of the method " + des.getName() + " must be an array of integers!", factor );
+						//report_error(actualPars.get(1).getKind() + " " + actualPars.get(0).getKind() + " " + actualPars.get(0).getElemType(),null);
+					}
+				}
+			}
+			
+			
+			
 		}
+		actualPars.clear();
 		
 	}
 	
