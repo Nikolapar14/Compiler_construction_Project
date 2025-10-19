@@ -12,6 +12,7 @@ public abstract class Express implements SyntaxNode {
     private int line;
 
     public rs.etf.pp1.symboltable.concepts.Struct struct = null;
+    public	rs.etf.pp1.symboltable.concepts.Obj obj = null;
 
     public SyntaxNode getParent() {
         return parent;

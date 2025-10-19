@@ -5,6 +5,7 @@ import rs.ac.bg.etf.pp1.ast.*;
 import rs.etf.pp1.mj.runtime.Code;
 import rs.etf.pp1.symboltable.Tab;
 import rs.etf.pp1.symboltable.concepts.Obj;
+import rs.etf.pp1.symboltable.concepts.Struct;
 
 public class CodeGenerator extends VisitorAdaptor {
 
@@ -14,11 +15,110 @@ public class CodeGenerator extends VisitorAdaptor {
 		return mainPc;
 	}
 	
-	public void visit(MethodSignature method) {
+	public void add() {
+			
+		Obj add = Tab.find("add");
+		add.setAdr(Code.pc);
+		
 		
 		Code.put(Code.enter);
-		Code.put(method.obj.getLevel());//b1
-		Code.put(method.obj.getLocalSymbols().size());//b2
+		Code.put(2);
+		Code.put(2);
+		
+		//Ucitaj 1. element seta
+		Code.put(Code.load_n + 0);
+		Code.loadConst(0);
+		Code.put(Code.aload);
+		
+		 //Ucitaj velicinu seta - 1; (0ti element je broj elemenata seta)
+		Code.put(Code.load_n + 0);
+		Code.put(Code.arraylength);
+		Code.loadConst(1);
+		Code.put(Code.sub);
+		
+		//Preskoci dodavanje ukoliko je size==len
+		int pc = Code.pc + 1;
+		Code.putFalseJump(Code.lt, 0);
+		//THEN
+		
+		Code.loadConst(1);
+		
+		
+		//U while petlji proveri da li se element vec nalazi u setu
+		int whilePC = Code.pc;
+		Code.put(Code.dup);
+		Code.put(Code.load_n + 0);
+		Code.loadConst(0);
+		Code.put(Code.aload);
+		
+		int pcJmp = Code.pc + 1;
+		Code.putFalseJump(Code.le, 0); // Element moze da se doda u set
+		
+		//WHILE
+		Code.put(Code.load_n + 0);
+		Code.put(Code.dup_x1);
+		Code.put(Code.pop);
+		Code.put(Code.dup_x1);
+		Code.put(Code.aload);
+		Code.put(Code.load_1);
+		
+		int fault = Code.pc + 1;
+		Code.putFalseJump(Code.ne, 0); // Element se vec nalazi u setu
+		Code.loadConst(1);
+		Code.put(Code.add);
+		Code.putJump(whilePC);
+		
+		
+		
+		Code.fixup(pcJmp);
+		//POP visak index sa steka
+		Code.put(Code.pop);
+		
+		//Uvecaj broj elemenata seta za 1
+		Code.put(Code.load_n + 0);
+		Code.loadConst(0);
+		Code.put(Code.dup2);
+		Code.put(Code.aload);
+		Code.loadConst(1);
+		Code.put(Code.add);
+		Code.put(Code.astore);
+		
+		//Dodaj element u set
+		Code.put(Code.load_n + 0);
+		Code.put(Code.load_n + 0);
+		Code.loadConst(0);
+		Code.put(Code.aload);
+		Code.put(Code.load_1);
+		Code.put(Code.astore);
+		
+		//Code.putJump(whilePC);
+		
+		
+		
+		Code.fixup(pc);
+		Code.fixup(fault);
+		
+		Code.put(Code.exit);
+		Code.put(Code.return_);
+		
+	}
+	
+	public void visit(ProgName prog) {
+		
+		add();
+		
+		
+	}
+	
+	public void visit(MethodSignature method) {
+		
+		method.obj.setAdr(Code.pc);
+		if(method.getMethName().equalsIgnoreCase("main")) {
+			this.mainPc = Code.pc;
+		}
+		Code.put(Code.enter);
+		Code.put(method.obj.getLevel());
+		Code.put(method.obj.getLocalSymbols().size());
 		
 	}
 	
@@ -110,20 +210,56 @@ public class CodeGenerator extends VisitorAdaptor {
 			Code.store(designator.getDesignator().obj);
 		}
 		else if(designator.getDesignatorStatementList() instanceof DesignatorStatementPlusPlus) {
+			
+			if(designator.getDesignator().obj.getKind() == Obj.Elem) {
+				Code.put(Code.dup2);
+			}
+			
 			Code.load(designator.getDesignator().obj);
 			Code.loadConst(1);
 			Code.put(Code.add);
 			Code.store(designator.getDesignator().obj);
-		}else {
+		}else if(designator.getDesignatorStatementList() instanceof DesignatorStatementMinusMinus) {
+			
+			if(designator.getDesignator().obj.getKind() == Obj.Elem) {
+				Code.put(Code.dup2);
+			}
+			
 			Code.load(designator.getDesignator().obj);
 			Code.loadConst(1);
 			Code.put(Code.sub);
 			Code.store(designator.getDesignator().obj);
+		}else {
+			
+			Obj des = designator.getDesignator().obj;
+			
+			if(des.getName() == "add") {
+				
+				int adr = des.getAdr() - Code.pc;
+				
+				Code.put(Code.call);
+				Code.put2(adr);
+				
+				//Code.loadConst(Code.pc +10);
+				//Code.put(Code.dup_x2);
+				//Code.put(Code.pop);
+				//Code.putJump(des.getAdr());
+				
+				
+				
+			}
+			
+			
 		}
 		
 	}
 	
 	public void visit(FactorNew factor) {
+		
+		if(factor.getType().struct == SemanticPass.setType) {
+			Code.loadConst(1);
+			Code.put(Code.add);
+		}
 		
 		Code.put(Code.newarray);
 		
@@ -133,6 +269,23 @@ public class CodeGenerator extends VisitorAdaptor {
 		else {
 			Code.loadConst(1);
 		}
+		
+	}
+	
+	public void visit(StatementReturn stat) {
+		Code.put(Code.exit);
+		Code.put(Code.return_);
+	}
+	
+	public void visit(StatementRead read) {
+		
+		if(read.getDesignator().obj.getType() == Tab.charType) {
+			Code.put(Code.bread);
+		}else {
+			Code.put(Code.read);
+		}
+		
+		Code.store(read.getDesignator().obj);
 		
 	}
 	

@@ -1,20 +1,37 @@
-program MJProgram
-	
-	
+// Test301
+
+program test301
+
+const int nula = 0;
+const int jedan = 1;
+const int pet = 5;
+
+int niz[];
+char nizch[];
+
+int a;
+
+set s1;
 	
 {
-	void main() int x,y; int niz[];{
+	void main()	
+		int bodovi;
+		int temp;
+	{
+		bodovi = 0;
+		bodovi++;
 		
-		x = 5;
-		x--;
+		s1 = new set[3];
 		
-		print(x);
+		add(s1,4);
+		add(s1,3);
+		add(s1,3);
+		add(s1,5);
+		add(s1,6);
 		
-		//niz = new int[3];
-		//niz[1] = 13;
-		//print(1 + 4,2);
-		//print(niz[1]);
-		
+		print(s1);
 		
 	}
 }
+
+
