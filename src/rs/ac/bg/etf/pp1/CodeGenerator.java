@@ -11,15 +11,21 @@ public class CodeGenerator extends VisitorAdaptor {
 
 	private int mainPc;
 	
+	private int addPc;
+	private int addAllPc;
+	
 	public int getMainPc() {
 		return mainPc;
 	}
 	
 	public void add() {
+		
+		int skipCheck = 0;
 			
 		Obj add = Tab.find("add");
 		add.setAdr(Code.pc);
 		
+		addPc = Code.pc;
 		
 		Code.put(Code.enter);
 		Code.put(2);
@@ -90,23 +96,75 @@ public class CodeGenerator extends VisitorAdaptor {
 		Code.put(Code.aload);
 		Code.put(Code.load_1);
 		Code.put(Code.astore);
+		int skip = Code.pc + 1;
+		Code.putJump(Code.pc + 2);
 		
 		//Code.putJump(whilePC);
 		
-		
+		Code.fixup(fault);
+		Code.put(Code.pop);
 		
 		Code.fixup(pc);
-		Code.fixup(fault);
 		
 		Code.put(Code.exit);
 		Code.put(Code.return_);
 		
 	}
 	
+	public void addAll() {
+		
+		Obj add = Tab.find("addAll");
+		add.setAdr(Code.pc);
+		
+		
+		Code.put(Code.enter);
+		Code.put(2);
+		Code.put(2);
+		
+		Code.loadConst(0);
+		
+		int whilePc = Code.pc;
+		Code.put(Code.dup);
+		Code.put(Code.load_1);
+		Code.put(Code.arraylength);
+		
+		int falseJump = Code.pc + 1;
+		Code.putFalseJump(Code.lt, 0);
+		Code.put(Code.load_n + 0);
+		Code.put(Code.load_1);
+		
+		Code.put(Code.dup_x2);
+		Code.put(Code.pop);
+		Code.put(Code.dup_x2);
+		Code.put(Code.pop);
+		Code.put(Code.dup_x2);
+		Code.put(Code.aload);
+		
+		int adr = addPc - Code.pc;
+		
+		Code.put(Code.call);
+		Code.put2(adr);
+		
+		Code.loadConst(1);
+		Code.put(Code.add);
+		
+		Code.putJump(whilePc);
+		
+		Code.fixup(falseJump);
+		
+		Code.put(Code.pop);
+		
+		Code.put(Code.exit);
+		Code.put(Code.return_);
+		
+	}
+	
+	
+	
 	public void visit(ProgName prog) {
 		
 		add();
-		
+		addAll();
 		
 	}
 	
@@ -180,19 +238,77 @@ public class CodeGenerator extends VisitorAdaptor {
 		
 		Obj numConst = stat.getAnotherNumConstList().obj;
 		
+		int width;
+		
 		if(stat.getAnotherNumConstList() instanceof AnotherNumConst) {
 			
 			Code.loadConst(numConst.getAdr());
+			width = numConst.getAdr();
 			
 		}else {
 			Code.loadConst(0);
+			width = 0;
 		}
 		
 		
 		if(stat.getExpr().struct == Tab.charType) {
 			Code.put(Code.bprint);
 		}else {
-			Code.put(Code.print);
+			
+			if(stat.getExpr().struct == SemanticPass.setType) {
+				
+				if(stat.getExpr().struct == SemanticPass.setType) {
+					
+					Code.put(Code.pop);
+					Code.put(Code.dup);
+					
+					Code.loadConst(1);
+					Code.loadConst(1);
+					
+					int pcRet = Code.pc;
+					Code.put(Code.dup_x2);
+					Code.put(Code.pop);
+					Code.put(Code.dup_x2);
+					Code.put(Code.pop);
+					
+					Code.loadConst(0);
+					Code.put(Code.aload);
+					
+					int fixUp = Code.pc + 1;
+					Code.putFalseJump(Code.le, 0);
+					
+					Code.put(Code.dup2);
+					Code.put(Code.aload);
+					Code.loadConst(width);
+					Code.put(Code.print);
+					
+					Code.loadConst(1);
+					Code.put(Code.add);
+					//Code.put(Code.dup);
+					Code.put(Code.dup_x1);
+					Code.put(Code.pop);
+					Code.put(Code.dup);
+					Code.put(Code.dup_x2);
+					Code.put(Code.pop);
+					Code.put(Code.dup_x2);
+					Code.put(Code.pop);
+					Code.put(Code.dup);
+					
+					Code.putJump(pcRet);
+					
+					Code.fixup(fixUp);
+					Code.put(Code.pop);
+					Code.put(Code.pop);
+					
+				}
+				
+			}
+			else {
+			
+				Code.put(Code.print);
+			}
+			
+			
 		}
 		
 		
@@ -233,7 +349,7 @@ public class CodeGenerator extends VisitorAdaptor {
 			
 			Obj des = designator.getDesignator().obj;
 			
-			if(des.getName() == "add") {
+			if(des.getName() == "add" || des.getName() == "addAll") {
 				
 				int adr = des.getAdr() - Code.pc;
 				
@@ -251,6 +367,84 @@ public class CodeGenerator extends VisitorAdaptor {
 			
 			
 		}
+		
+	}
+	
+	public void visit(DesignatorStatementUnion designator) {
+		
+		//s1 = s2 union s3
+		
+		//addAll za s1 i s2
+		Code.loadConst(1);
+		
+		int whilePc = Code.pc;
+		Code.put(Code.dup);
+		Code.load(designator.getDesignator1().obj);
+		Code.loadConst(0);
+		Code.put(Code.aload);
+		
+		int falseJump = Code.pc + 1;
+		Code.putFalseJump(Code.le, 0);
+		Code.load(designator.getDesignator().obj);
+		Code.load(designator.getDesignator1().obj);
+		
+		Code.put(Code.dup_x2);
+		Code.put(Code.pop);
+		Code.put(Code.dup_x2);
+		Code.put(Code.pop);
+		Code.put(Code.dup_x2);
+		Code.put(Code.aload);
+		
+		int adr = addPc - Code.pc;
+		
+		Code.put(Code.call);
+		Code.put2(adr);
+		
+		Code.loadConst(1);
+		Code.put(Code.add);
+		
+		Code.putJump(whilePc);
+		
+		Code.fixup(falseJump);
+		
+		Code.put(Code.pop);
+		
+		
+		//addAll za s1 i s3
+		Code.loadConst(1);
+		
+		int whilePc2 = Code.pc;
+		Code.put(Code.dup);
+		Code.load(designator.getDesignator2().obj);
+		Code.loadConst(0);
+		Code.put(Code.aload);
+		
+		int falseJump2 = Code.pc + 1;
+		Code.putFalseJump(Code.le, 0);
+		Code.load(designator.getDesignator().obj);
+		Code.load(designator.getDesignator2().obj);
+		
+		Code.put(Code.dup_x2);
+		Code.put(Code.pop);
+		Code.put(Code.dup_x2);
+		Code.put(Code.pop);
+		Code.put(Code.dup_x2);
+		Code.put(Code.aload);
+		
+		int adr2 = addPc - Code.pc;
+		
+		Code.put(Code.call);
+		Code.put2(adr2);
+		
+		Code.loadConst(1);
+		Code.put(Code.add);
+		
+		Code.putJump(whilePc2);
+		
+		Code.fixup(falseJump2);
+		
+		Code.put(Code.pop);
+		
 		
 	}
 	
