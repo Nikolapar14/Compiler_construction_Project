@@ -213,6 +213,69 @@ public class CodeGenerator extends VisitorAdaptor {
 		
 	}
 	
+	public void max() {
+		
+		Obj add = Tab.find("max");
+		add.setAdr(Code.pc);
+		
+		Code.put(Code.enter);
+		Code.put(1);
+		Code.put(3); //s1 set, max int, int i
+		
+		Code.loadConst(1);
+		Code.put(Code.store_2);
+		
+		
+		
+		
+		Code.put(Code.load_n);
+		Code.loadConst(1);
+		Code.put(Code.aload);
+		Code.put(Code.store_1);
+		
+		int loopPc = Code.pc;
+		Code.put(Code.load_2);
+		Code.put(Code.load_n);
+		Code.loadConst(0);
+		
+		int retAdt = Code.pc + 1;
+		Code.putFalseJump(Code.le, 0);
+		
+		Code.put(Code.load_n);
+		Code.put(Code.load_2);
+		Code.put(Code.aload);
+		Code.put(Code.load_1);
+		
+		int setMax = Code.pc + 1;
+		Code.putFalseJump(Code.gt, 0);
+		
+		Code.put(Code.load_n);
+		Code.put(Code.load_2);
+		Code.put(Code.aload);
+		Code.put(Code.store_1);
+		
+		Code.fixup(setMax);
+		
+		Code.put(Code.load_2);
+		Code.loadConst(1);
+		Code.put(Code.add);
+		Code.put(Code.store_2);
+		
+		Code.putJump(loopPc);
+		
+		Code.fixup(retAdt);
+		Code.put(Code.pop);
+		Code.put(Code.load_1);
+		
+		Code.put(Code.exit);
+	    Code.put(Code.return_);
+		
+		
+		
+		
+		
+	}
+	
 	
 	
 	public void visit(ProgName prog) {
@@ -220,6 +283,7 @@ public class CodeGenerator extends VisitorAdaptor {
 		add();
 		addAll();
 		contains();
+		max();
 		
 	}
 	
@@ -251,9 +315,11 @@ public class CodeGenerator extends VisitorAdaptor {
 	public void visit(FactorDesignatorFunc factor) {
 		Obj des = factor.getDesignator().obj;
 		
-		if(des.getName() == "add" || des.getName() == "addAll" || des.getName() == "contains") {
+		if(des.getName() == "add" || des.getName() == "addAll" || des.getName() == "contains" || des.getName() == "max") {
 			
 			int adr = des.getAdr() - Code.pc;
+			
+			if(des.getName() == "max")System.out.println(des.getName());
 			
 			Code.put(Code.call);
 			Code.put2(adr);
@@ -424,9 +490,11 @@ public class CodeGenerator extends VisitorAdaptor {
 			
 			Obj des = designator.getDesignator().obj;
 			
-			if(des.getName() == "add" || des.getName() == "addAll" || des.getName() == "contains") {
+			if(des.getName() == "add" || des.getName() == "addAll" || des.getName() == "contains" || des.getName() == "max") {
 				
 				int adr = des.getAdr() - Code.pc;
+				
+				if(des.getName() == "max")System.out.println(des.getName());
 				
 				Code.put(Code.call);
 				Code.put2(adr);

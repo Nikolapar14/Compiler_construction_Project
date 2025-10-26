@@ -7,14 +7,14 @@ set s1;
 	
 {
 	void main()	
-	bool x;	
+	int x;	
 	{
 		
 		s1 = new set[5];
 		add(s1,4);
 		add(s1,2);
 		
-		 x = contains(s1,3);
+		x =  max(s1);
 		
 		print(x);
 	}
