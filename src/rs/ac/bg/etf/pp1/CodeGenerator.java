@@ -159,12 +159,67 @@ public class CodeGenerator extends VisitorAdaptor {
 		
 	}
 	
+	public void contains() {
+		
+		Obj add = Tab.find("contains");
+		add.setAdr(Code.pc);
+		
+		Code.put(Code.enter);
+		Code.put(2);
+		Code.put(4); //s1 set, elem int, res bool(0/1), int i
+		
+		Code.loadConst(0);
+		Code.put(Code.store_2);
+		
+		Code.loadConst(1);
+		Code.put(Code.store_3);
+		
+		int loopAdr = Code.pc;
+		Code.put(Code.load_3);
+		Code.put(Code.load_n+0);
+		Code.loadConst(0);
+		
+		Code.put(Code.aload);
+		int endAdr = Code.pc + 1;
+		Code.putFalseJump(Code.le, 0);
+		
+		Code.put(Code.load_n + 0);
+		Code.put(Code.load_3);
+		Code.put(Code.aload);
+		Code.put(Code.load_1);
+		
+		int nextAdr = Code.pc + 1;
+		Code.putFalseJump(Code.ne, 0);
+		
+		Code.put(Code.load_3);
+		Code.loadConst(1);
+		Code.put(Code.add);
+		Code.put(Code.store_3);
+		
+		Code.putJump(loopAdr);
+		
+		Code.fixup(nextAdr);
+		Code.loadConst(1);
+		Code.put(Code.store_2);
+		
+		Code.fixup(endAdr);
+		
+		Code.put(Code.load_2);
+		
+		
+		Code.put(Code.exit);
+	    Code.put(Code.return_);
+		
+		
+	}
+	
 	
 	
 	public void visit(ProgName prog) {
 		
 		add();
 		addAll();
+		contains();
 		
 	}
 	
@@ -191,6 +246,26 @@ public class CodeGenerator extends VisitorAdaptor {
 		
 		Code.loadConst(factor.getNum());
 		
+	}
+	
+	public void visit(FactorDesignatorFunc factor) {
+		Obj des = factor.getDesignator().obj;
+		
+		if(des.getName() == "add" || des.getName() == "addAll" || des.getName() == "contains") {
+			
+			int adr = des.getAdr() - Code.pc;
+			
+			Code.put(Code.call);
+			Code.put2(adr);
+			
+			//Code.loadConst(Code.pc +10);
+			//Code.put(Code.dup_x2);
+			//Code.put(Code.pop);
+			//Code.putJump(des.getAdr());
+			
+			
+			
+		}
 	}
 	
 	public void visit(FactorChar factor) {
@@ -349,7 +424,7 @@ public class CodeGenerator extends VisitorAdaptor {
 			
 			Obj des = designator.getDesignator().obj;
 			
-			if(des.getName() == "add" || des.getName() == "addAll") {
+			if(des.getName() == "add" || des.getName() == "addAll" || des.getName() == "contains") {
 				
 				int adr = des.getAdr() - Code.pc;
 				

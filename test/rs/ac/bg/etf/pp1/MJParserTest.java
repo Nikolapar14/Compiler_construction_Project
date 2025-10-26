@@ -84,6 +84,19 @@ public class MJParserTest {
 			b.setLevel(1);
 			Tab.chainLocalSymbols(addAll);
 			Tab.closeScope();
+			
+			//dodamo metodu max
+			Obj max = Tab.insert(Obj.Meth, "contains", SemanticPass.boolType);
+			addAll.setLevel(1);
+			Tab.openScope();
+			a = Tab.insert(Obj.Var, "s1",  SemanticPass.setType);
+			a.setAdr(0);
+			a.setLevel(1);
+			a = Tab.insert(Obj.Var, "i1",  Tab.intType);
+			a.setAdr(1);
+			a.setLevel(1);
+			Tab.chainLocalSymbols(max);
+			Tab.closeScope();
 	        
 	        
 	        
